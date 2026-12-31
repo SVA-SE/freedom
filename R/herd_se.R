@@ -231,6 +231,16 @@ hse <- function(id,
     ## Ratio of animals tested in the herds
     ratio <- n_tested / N
 
+    ## The finite or the infinite method applies to a whole herd, so the
+    ## ratio that decides which one is the herd's ratio over all of its URG,
+    ## as in tests/multi_risk_herd_and_animal.R, and not the ratio of one of
+    ## its URG. A herd holding an oversampled URG stays on the infinite
+    ## method, which is what force = TRUE did before and does not use N.
+    herd_ratio <- tapply(n_tested, id, sum) / tapply(N, id, sum)
+    herd_ratio <- herd_ratio[match(id, names(herd_ratio))]
+    herd_oversampled <- tapply(ratio > 1, id, any)
+    herd_oversampled <- herd_oversampled[match(id, names(herd_oversampled))]
+
     ## Check if this is more than expected
     if (any(ratio > 1) && !force) {
         problem <- id[ratio > 1]
@@ -243,7 +253,7 @@ hse <- function(id,
 
     ## Use the finite calculation for those with more than the threshold
     finite <- NULL
-    index_finite <- (ratio > threshold) & (ratio <= 1)
+    index_finite <- (herd_ratio > threshold) & !herd_oversampled
     test_Se_finite <- test_Se
     if (length(test_Se) > 1) {
         test_Se_finite <- test_Se[index_finite]
